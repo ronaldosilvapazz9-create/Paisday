@@ -1,0 +1,382 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1c2c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="País de Hoje" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>País de Hoje — Memorização Geográfica</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+          },
+          colors: {
+            navy: {
+              800: '#132a3e',
+              900: '#0b1c2c',
+            },
+            teal: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f4f6f8;
+      background-image: radial-gradient(#cbd5e1 0.6px, transparent 0.6px);
+      background-size: 20px 20px;
+    }
+    .card-shadow {
+      box-shadow: 0 20px 45px -15px rgba(11, 28, 44, 0.12), 0 8px 18px -10px rgba(11, 28, 44, 0.06);
+    }
+    .fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar for list modal */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Cabeçalho -->
+  <header class="bg-navy-900 text-white sticky top-0 z-30 shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Logo e Data -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-2xl shadow-md shrink-0">
+            🌍
+          </div>
+          <div>
+            <h1 class="font-serif text-2xl font-bold tracking-tight leading-none">País de Hoje</h1>
+            <p id="todayDateLabel" class="text-xs text-slate-300 mt-1 capitalize">Carregando data...</p>
+          </div>
+        </div>
+
+        <!-- Progresso e Botões de Ação -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div class="bg-white/10 rounded-xl px-3 py-1.5 flex items-center gap-2.5 min-w-[170px]">
+            <div class="flex-1">
+              <div class="flex justify-between text-[11px] font-medium text-slate-200 mb-1">
+                <span>Progresso</span>
+                <span id="progressText">0 de 0</span>
+              </div>
+              <div class="w-full bg-white/20 h-1.5 rounded-full overflow-hidden">
+                <div id="progressBar" class="bg-emerald-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <button id="openListBtn" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-sm font-medium flex items-center gap-1.5">
+            <span>📖</span>
+            <span class="hidden sm:inline">Lista</span>
+          </button>
+
+          <button id="openWeeklyBtn" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-900 transition text-sm font-bold flex items-center gap-1.5 shadow-sm">
+            <span>🏆</span>
+            <span class="hidden sm:inline">Quiz Semanal</span>
+          </button>
+
+          <button id="openQuizBtn" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 transition text-sm font-semibold flex items-center gap-1.5 shadow-sm">
+            <span>🧠</span>
+            <span class="hidden sm:inline">Quiz Rápido</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra de Navegação / Controles do Dia -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+      <div class="flex items-center gap-2">
+        <button id="prevBtn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-600 hover:text-teal-700 transition text-sm font-medium shadow-sm flex items-center gap-1">
+          ← Anterior
+        </button>
+        <button id="todayBtn" class="px-3.5 py-2 rounded-xl bg-navy-800 text-white hover:bg-navy-900 transition text-sm font-semibold shadow-sm">
+          Hoje
+        </button>
+        <button id="nextBtn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-600 hover:text-teal-700 transition text-sm font-medium shadow-sm flex items-center gap-1">
+          Próximo →
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="randomBtn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-amber-500 hover:text-amber-700 transition text-sm font-medium shadow-sm flex items-center gap-1.5">
+          <span>🎲</span> Aleatório
+        </button>
+        <button id="reviewModeBtn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-teal-600 hover:text-teal-700 transition text-sm font-medium shadow-sm flex items-center gap-1.5">
+          <span>🔁</span> Não memorizados
+        </button>
+      </div>
+    </div>
+
+    <!-- Destaque: Data e Mensagem "O país de hoje é..." -->
+    <div id="todayBanner" class="mb-5 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p id="bannerDateText" class="text-xs font-bold uppercase tracking-wider text-teal-700 mb-1 capitalize">Carregando data...</p>
+        <h2 class="text-2xl sm:text-3xl font-bold text-navy-900 leading-tight">
+          O país de hoje é: <span id="bannerCountryName" class="font-serif text-teal-700">...</span>
+        </h2>
+      </div>
+      <div id="bannerCountryEmoji" class="text-4xl sm:text-5xl select-none shrink-0">🌍</div>
+    </div>
+
+    <!-- Cartão Principal do País -->
+    <article id="countryCard" class="bg-white rounded-3xl overflow-hidden card-shadow border border-slate-100 fade-in">
+      <!-- Banner Visual / Imagem Cênica -->
+      <div id="heroBanner" class="relative h-56 sm:h-72 w-full bg-gradient-to-br from-navy-900 via-teal-800 to-emerald-700 overflow-hidden">
+        <img id="countryPhoto" src="" alt="Paisagem do país" class="w-full h-full object-cover transition-opacity duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-navy-900/90 via-navy-900/35 to-transparent"></div>
+
+        <!-- Badges Superiores -->
+        <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="orderBadge" class="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md text-white text-xs font-semibold border border-white/15">
+              #1 de 100
+            </span>
+            <span id="typeBadge" class="px-3 py-1 rounded-full bg-teal-600/90 backdrop-blur-md text-white text-xs font-semibold hidden">
+              Região Autônoma
+            </span>
+            <span id="isTodayBadge" class="px-3 py-1 rounded-full bg-amber-400 text-navy-900 text-xs font-bold shadow hidden">
+              ★ País de Hoje
+            </span>
+          </div>
+
+          <button id="memorizeTopBtn" class="px-3.5 py-1.5 rounded-full text-xs font-bold backdrop-blur-md transition flex items-center gap-1.5 border shadow-sm">
+            <span>○</span> Marcar Memorizado
+          </button>
+        </div>
+
+        <!-- Bandeira + Nome do País -->
+        <div class="absolute bottom-5 left-5 right-5 flex items-end gap-4">
+          <div class="w-20 h-14 sm:w-24 sm:h-16 rounded-xl overflow-hidden shadow-xl border-2 border-white/80 bg-white/90 shrink-0 flex items-center justify-center">
+            <img id="countryFlag" src="" alt="Bandeira" class="w-full h-full object-cover" />
+            <span id="countryFlagFallback" class="text-4xl hidden">🏳️</span>
+          </div>
+          <div class="text-white min-w-0">
+            <p id="countryContinent" class="text-xs sm:text-sm font-medium text-teal-200 uppercase tracking-wider truncate">Continente</p>
+            <h2 id="countryName" class="font-serif text-3xl sm:text-4xl font-bold leading-tight truncate">País</h2>
+          </div>
+        </div>
+      </div>
+
+      <!-- Corpo de Informações -->
+      <div class="p-5 sm:p-8">
+        <!-- Grade de Dados Essenciais -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-7">
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              <span>🏛️</span> Capital
+            </div>
+            <div id="countryCapital" class="font-bold text-slate-800 text-base sm:text-lg leading-snug">—</div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              <span>💰</span> Moeda
+            </div>
+            <div id="countryCurrency" class="font-bold text-slate-800 text-base sm:text-lg leading-snug">—</div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              <span>🗣️</span> Idioma Oficial
+            </div>
+            <div id="countryLanguage" class="font-bold text-slate-800 text-base sm:text-lg leading-snug">—</div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              <span>👥</span> População (aprox.)
+            </div>
+            <div id="countryPopulation" class="font-bold text-slate-800 text-base sm:text-lg leading-snug">—</div>
+          </div>
+        </div>
+
+        <!-- Informação Extra (para Regiões Autônomas) -->
+        <div id="sovereigntyBox" class="hidden mb-6 bg-amber-50 border border-amber-200/80 rounded-2xl p-4 flex items-start gap-3">
+          <span class="text-xl">ℹ️</span>
+          <div class="text-sm text-amber-900">
+            <strong class="font-semibold">Região Autônoma / Território:</strong>
+            <span id="sovereigntyText"></span>
+          </div>
+        </div>
+
+        <!-- Seção de Curiosidades -->
+        <div class="mb-7">
+          <h3 class="font-serif text-xl font-bold text-navy-900 mb-3.5 flex items-center gap-2">
+            <span>✨</span> Curiosidades para Memorizar
+          </h3>
+          <ul id="factsList" class="space-y-3">
+            <!-- Preenchido via JS -->
+          </ul>
+        </div>
+
+        <!-- Ação Principal de Memorização -->
+        <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="text-sm text-slate-500 text-center sm:text-left">
+            Dica: Ao final do dia, faça o <strong>Quiz do Dia</strong> para fixar o país.
+          </div>
+          <div class="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+            <button id="startDailyQuizBtn" class="w-full sm:w-auto px-5 py-3 rounded-2xl font-bold text-sm transition shadow-md flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white">
+              <span>🎯</span> Quiz do Dia
+            </button>
+            <button id="memorizeMainBtn" class="w-full sm:w-auto px-6 py-3 rounded-2xl font-bold text-sm transition shadow-md flex items-center justify-center gap-2">
+              <!-- Preenchido via JS -->
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Painel do Quiz Semanal Cumulativo -->
+    <section id="weeklySection" class="mt-6 bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-slate-100">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl shrink-0">
+            🏆
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-serif text-xl font-bold text-navy-900">Quiz Semanal (Cumulativo)</h3>
+              <span id="currentWeekBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                Semana 1
+              </span>
+            </div>
+            <p id="weeklyDescription" class="text-sm text-slate-600 mt-1">
+              Revise todos os países da semana atual e das semanas anteriores em um único desafio.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="weekSelect" class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <!-- Opções preenchidas via JS -->
+          </select>
+          <button id="startWeeklyQuizBtn" class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-amber-500 hover:text-navy-900 text-white font-bold text-sm transition shadow-sm flex items-center gap-2">
+            <span>▶</span> Iniciar Desafio
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de progresso da semana + Melhor pontuação -->
+      <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex-1 max-w-md">
+          <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1.5">
+            <span id="weekProgressLabel">Progresso da Semana 1</span>
+            <span id="weekBestScoreLabel" class="text-amber-700">Melhor nota: —</span>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div id="weekProgressBar" class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <div id="dailyQuizStatusBadge" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 self-start sm:self-auto">
+          Quiz do dia: pendente
+        </div>
+      </div>
+    </section>
+
+    <!-- Rodapé de Informação -->
+    <footer class="mt-8 text-center text-xs text-slate-500 pb-6">
+      <p>
+        Os países aparecem em ordem alfabética (em português), seguidos pelas <strong>Regiões Autônomas e Territórios</strong>.
+        Seu progresso é salvo automaticamente neste navegador.
+      </p>
+    </footer>
+  </main>
+
+  <!-- Modal: Lista Alfabética e Busca -->
+  <div id="listModal" class="fixed inset-0 z-50 hidden bg-navy-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
+        <div>
+          <h3 class="font-serif text-xl font-bold text-navy-900">Lista Alfabética</h3>
+          <p class="text-xs text-slate-500">Países do mundo e regiões autônomas</p>
+        </div>
+        <button id="closeListBtn" class="w-9 h-9 rounded-full bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+
+      <div class="p-4 border-b border-slate-100 space-y-3">
+        <input id="searchInput" type="text" placeholder="Buscar país, capital ou região..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm" />
+        <div class="flex items-center gap-2 flex-wrap">
+          <button data-filter="all" class="filter-chip px-3 py-1 rounded-full text-xs font-semibold bg-navy-900 text-white">Todos</button>
+          <button data-filter="country" class="filter-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Países</button>
+          <button data-filter="autonomous" class="filter-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Regiões Autônomas</button>
+          <button data-filter="pending" class="filter-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Não memorizados</button>
+          <button data-filter="done" class="filter-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Memorizados</button>
+        </div>
+      </div>
+
+      <div id="listContainer" class="p-4 overflow-y-auto flex-1 space-y-2">
+        <!-- Itens via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Quiz Rápido -->
+  <div id="quizModal" class="fixed inset-0 z-50 hidden bg-navy-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden fade-in">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-navy-900 text-white">
+        <div>
+          <h3 id="quizModalTitle" class="font-serif text-xl font-bold">Quiz Rápido 🧠</h3>
+          <p id="quizModalSubtitle" class="text-xs text-slate-300">Teste sua memória sobre bandeira, capital e moeda</p>
+        </div>
+        <button id="closeQuizBtn" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold">✕</button>
+      </div>
+
+      <div id="quizBody" class="p-6">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+          <span id="quizTypeLabel">Capital</span>
+          <span id="quizProgressLabel" class="hidden text-teal-700">1 / 5</span>
+          <span id="quizScoreLabel">Acertos: 0</span>
+        </div>
+
+        <div id="quizVisual" class="flex justify-center mb-4 hidden">
+          <img id="quizFlagImg" src="" alt="Bandeira do quiz" class="h-20 rounded-xl shadow border border-slate-200" />
+        </div>
+
+        <h4 id="quizQuestion" class="text-lg font-bold text-navy-900 text-center mb-5 leading-snug">
+          Pergunta...
+        </h4>
+
+        <div id="quizOptions" class="space-y-2.5">
+          <!-- Opções via JS -->
+        </div>
+
+        <div id="quizFeedback" class="mt-4 text-center text-sm font-semibold hidden p-3 rounded-xl"></div>
+
+        <button id="nextQuizBtn" class="mt-5 w-full py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition hidden">
+          Próxima Pergunta →
+        </button>
+      </div>
+
+      <!-- Tela de Resumo (Fim do Quiz do Dia ou Semanal) -->
+      <div id="quizSummary" class="p-6 text-center hidden">
+        <div id="summaryEmoji" class="text-5xl mb-3">🎉</div>
+        <h4 id="summaryTitle" class="font-serif text-2xl font-bold text-navy-900
