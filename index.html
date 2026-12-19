@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -379,4 +378,694 @@
       <!-- Tela de Resumo (Fim do Quiz do Dia ou Semanal) -->
       <div id="quizSummary" class="p-6 text-center hidden">
         <div id="summaryEmoji" class="text-5xl mb-3">🎉</div>
-        <h4 id="summaryTitle" class="font-serif text-2xl font-bold text-navy-900
+        <h4 id="summaryTitle" class="font-serif text-2xl font-bold text-navy-900 mb-1">Quiz Concluído!</h4>
+        <p id="summarySubtitle" class="text-sm text-slate-600 mb-5">Você mandou muito bem!</p>
+
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 inline-flex items-center gap-6 mb-6">
+          <div>
+            <div class="text-xs font-semibold text-slate-400 uppercase">Pontuação</div>
+            <div id="summaryScore" class="text-2xl font-extrabold text-teal-700">5/5</div>
+          </div>
+          <div class="w-px h-10 bg-slate-200"></div>
+          <div>
+            <div class="text-xs font-semibold text-slate-400 uppercase">Aproveitamento</div>
+            <div id="summaryPercent" class="text-2xl font-extrabold text-navy-900">100%</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+          <button id="retryQuizBtn" class="px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition">
+            🔄 Refazer Quiz
+          </button>
+          <button id="finishQuizBtn" class="px-6 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition">
+            Concluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-navy-900 text-white px-5 py-2.5 rounded-full text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+    Mensagem
+  </div>
+
+  <script>
+    // =========================================================================
+    // BASE DE DADOS: Países em ordem alfabética (PT-BR) + Regiões Autônomas
+    // =========================================================================
+    const DATA = [
+      // --- A ---
+      { code: "af", emoji: "🇦🇫", name: "Afeganistão", capital: "Cabul", currency: "Afegane (AFN)", language: "Pachto e Dari", continent: "Ásia", population: "42 milhões", type: "country", photo: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=1200&q=75", facts: ["É um país sem saída para o mar localizado na encruzilhada entre a Ásia Central e a Ásia Meridional.", "Abriga a antiga região de Bamiyan, famosa por suas montanhas esculpidas e pela Rota da Seda.", "O jogo tradicional mais popular do país é o Buzkashi, disputado a cavalo."] },
+      { code: "za", emoji: "🇿🇦", name: "África do Sul", capital: "Pretória (exec.), Cidade do Cabo (leg.), Bloemfontein (jud.)", currency: "Rand (ZAR)", language: "11+ idiomas oficiais (incl. Inglês, Zulu)", continent: "África", population: "60 milhões", type: "country", photo: "https://images.unsplash.com/photo-1580060839134-75a5edca2e99?auto=format&fit=crop&w=1200&q=75", facts: ["É o único país do mundo com três capitais oficiais.", "É conhecida como a 'Nação Arco-Íris' por sua enorme diversidade cultural e étnica.", "A Table Mountain, na Cidade do Cabo, é uma das formações rochosas mais antigas do planeta."] },
+      { code: "al", emoji: "🇦🇱", name: "Albânia", capital: "Tirana", currency: "Lek (ALL)", language: "Albanês", continent: "Europa", population: "2,8 milhões", type: "country", photo: "https://images.unsplash.com/photo-1596401057633-54a8fe8ef647?auto=format&fit=crop&w=1200&q=75", facts: ["Em albanês, o país se chama 'Shqipëria', que significa 'Terra das Águias'.", "Possui mais de 170 mil bunkers construídos durante o século XX.", "A Riviera Albanesa tem águas azul-turquesa banhadas pelos mares Adriático e Jônico."] },
+      { code: "de", emoji: "🇩🇪", name: "Alemanha", capital: "Berlim", currency: "Euro (EUR)", language: "Alemão", continent: "Europa", population: "84 milhões", type: "country", photo: "https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=75", facts: ["Possui mais de 20 mil castelos espalhados pelo território.", "É o berço da imprensa de tipos móveis (Gutenberg), do automóvel e da aspirina.", "A Floresta Negra inspirou diversos contos de fadas dos Irmãos Grimm."] },
+      { code: "ad", emoji: "🇦🇩", name: "Andorra", capital: "Andorra-a-Velha", currency: "Euro (EUR)", language: "Catalão", continent: "Europa", population: "80 mil", type: "country", photo: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=75", facts: ["Andorra-a-Velha é a capital mais alta da Europa (1.023 metros de altitude).", "Não possui aeroporto próprio nem estação de trem.", "É governada por dois copríncipes: o bispo de Urgell e o presidente da França."] },
+      { code: "ao", emoji: "🇦🇴", name: "Angola", capital: "Luanda", currency: "Kwanza (AOA)", language: "Português", continent: "África", population: "36 milhões", type: "country", photo: "https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?auto=format&fit=crop&w=1200&q=75", facts: ["É o segundo maior país de língua portuguesa do mundo em área, atrás apenas do Brasil.", "As Quedas de Kalandula estão entre as maiores cachoeiras da África.", "A palanca-negra-gigante é um antílope raro encontrado exclusivamente em Angola."] },
+      { code: "ar", emoji: "🇦🇷", name: "Argentina", capital: "Buenos Aires", currency: "Peso Argentino (ARS)", language: "Espanhol", continent: "América do Sul", population: "46 milhões", type: "country", photo: "https://images.unsplash.com/photo-1589909202802-8f4aadce1849?auto=format&fit=crop&w=1200&q=75", facts: ["Abriga o ponto mais alto (Aconcágua) e o mais baixo da América do Sul.", "É o berço do tango e de uma das maiores coleções de fósseis de dinossauros do mundo.", "O nome Argentina vem do latim 'argentum', que significa prata."] },
+      { code: "au", emoji: "🇦🇺", name: "Austrália", capital: "Camberra", currency: "Dólar Australiano (AUD)", language: "Inglês", continent: "Oceania", population: "26 milhões", type: "country", photo: "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1200&q=75", facts: ["A Grande Barreira de Coral é a maior estrutura viva do planeta, visível do espaço.", "Camberra foi planejada especialmente para ser a capital após um impasse entre Sydney e Melbourne.", "Possui mais cangurus do que seres humanos em seu território."] },
+      { code: "at", emoji: "🇦🇹", name: "Áustria", capital: "Viena", currency: "Euro (EUR)", language: "Alemão", continent: "Europa", population: "9 milhões", type: "country", photo: "https://images.unsplash.com/photo-1516550893923-42d28e5677af?auto=format&fit=crop&w=1200&q=75", facts: ["A bandeira austríaca é uma das bandeiras nacionais mais antigas ainda em uso.", "Viena foi o lar de grandes compositores clássicos como Mozart, Beethoven e Schubert.", "Cerca de 62% do território é coberto pelos Alpes."] },
+
+      // --- B ---
+      { code: "be", emoji: "🇧🇪", name: "Bélgica", capital: "Bruxelas", currency: "Euro (EUR)", language: "Neerlandês, Francês e Alemão", continent: "Europa", population: "11,7 milhões", type: "country", photo: "https://images.unsplash.com/photo-1559113202-c916b8e44373?auto=format&fit=crop&w=1200&q=75", facts: ["É famosa por seus chocolates artesanais, waffles e mais de 1.500 tipos de cerveja.", "Bruxelas sedia as principais instituições da União Europeia e da OTAN.", "O país tem o maior número de quadrinistas por quilômetro quadrado do mundo (Smurfs, Tintim)."] },
+      { code: "bo", emoji: "🇧🇴", name: "Bolívia", capital: "Sucre (const.) / La Paz (sede gov.)", currency: "Boliviano (BOB)", language: "Espanhol, Quéchua, Aimará e outros", continent: "América do Sul", population: "12,3 milhões", type: "country", photo: "https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=1200&q=75", facts: ["O Salar de Uyuni é o maior deserto de sal do mundo e vira um espelho gigante na época de chuvas.", "La Paz é a sede de governo mais alta do planeta (cerca de 3.600 metros).", "Possui mais de 30 línguas indígenas reconhecidas oficialmente."] },
+      { code: "br", emoji: "🇧🇷", name: "Brasil", capital: "Brasília", currency: "Real (BRL)", language: "Português", continent: "América do Sul", population: "203 milhões", type: "country", photo: "https://images.unsplash.com/photo-1483729558449-99ef09a8c325?auto=format&fit=crop&w=1200&q=75", facts: ["Abriga cerca de 60% da Floresta Amazônica, a maior floresta tropical do mundo.", "É o país com a maior biodiversidade de fauna e flora do planeta.", "Faz fronteira com todos os países da América do Sul, exceto Chile e Equador."] },
+
+      // --- C ---
+      { code: "ca", emoji: "🇨🇦", name: "Canadá", capital: "Ottawa", currency: "Dólar Canadense (CAD)", language: "Inglês e Francês", continent: "América do Norte", population: "40 milhões", type: "country", photo: "https://images.unsplash.com/photo-1503614472-8c93d56e92ce?auto=format&fit=crop&w=1200&q=75", facts: ["Tem o maior litoral do mundo, com mais de 200 mil quilômetros.", "Possui mais lagos do que todos os outros países do mundo somados.", "O xarope de bordo (maple syrup) e a folha na bandeira são símbolos nacionais."] },
+      { code: "cl", emoji: "🇨🇱", name: "Chile", capital: "Santiago", currency: "Peso Chileno (CLP)", language: "Espanhol", continent: "América do Sul", population: "19,6 milhões", type: "country", photo: "https://images.unsplash.com/photo-1518182170546-0766ce6fd973?auto=format&fit=crop&w=1200&q=75", facts: ["O Deserto do Atacama é o deserto não polar mais seco do planeta.", "O país é extremamente estreito, com largura média de apenas 177 km.", "A Ilha de Páscoa (Rapa Nui), famosa pelos moais, pertence ao Chile."] },
+      { code: "cn", emoji: "🇨🇳", name: "China", capital: "Pequim", currency: "Yuan / Renminbi (CNY)", language: "Mandarim", continent: "Ásia", population: "1,41 bilhão", type: "country", photo: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?auto=format&fit=crop&w=1200&q=75", facts: ["Mesmo se estendendo por 5 zonas geográficas, todo o país usa um único fuso horário.", "É o berço do papel, da bússola, da pólvora e da imprensa antiga.", "A Grande Muralha da China se estende por mais de 21 mil quilômetros."] },
+      { code: "co", emoji: "🇨🇴", name: "Colômbia", capital: "Bogotá", currency: "Peso Colombiano (COP)", language: "Espanhol", continent: "América do Sul", population: "52 milhões", type: "country", photo: "https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=1200&q=75", facts: ["É o único país da América do Sul com litoral tanto no Pacífico quanto no Caribe.", "Tem a maior diversidade de espécies de aves do mundo.", "O Caño Cristales é conhecido como o 'Rio das Cinco Cores' por suas plantas aquáticas."] },
+      { code: "kr", emoji: "🇰🇷", name: "Coreia do Sul", capital: "Seul", currency: "Won Sul-coreano (KRW)", language: "Coreano", continent: "Ásia", population: "51,7 milhões", type: "country", photo: "https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=1200&q=75", facts: ["O alfabeto coreano (Hangul) é considerado um dos sistemas de escrita mais científicos do mundo.", "Possui uma das velocidades de internet média mais rápidas do planeta.", "Mais de 70% do território sul-coreano é montanhoso."] },
+
+      // --- D / E ---
+      { code: "dk", emoji: "🇩🇰", name: "Dinamarca", capital: "Copenhague", currency: "Coroa Dinamarquesa (DKK)", language: "Dinamarquês", continent: "Europa", population: "5,9 milhões", type: "country", photo: "https://images.unsplash.com/photo-1513622470522-26c3c8a854bc?auto=format&fit=crop&w=1200&q=75", facts: ["É a terra natal da LEGO e do escritor Hans Christian Andersen.", "Em Copenhague, há mais bicicletas do que carros.", "O conceito de 'hygge' celebra o aconchego e o bem-estar no dia a dia."] },
+      { code: "eg", emoji: "🇪🇬", name: "Egito", capital: "Cairo", currency: "Libra Egípcia (EGP)", language: "Árabe", continent: "África", population: "112 milhões", type: "country", photo: "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=1200&q=75", facts: ["As Pirâmides de Gizé são a única das Sete Maravilhas do Mundo Antigo ainda de pé.", "O calendário de 365 dias dividido em 12 meses foi inventado pelos antigos egípcios.", "Cerca de 95% da população vive ao longo do vale fértil do Rio Nilo."] },
+      { code: "es", emoji: "🇪🇸", name: "Espanha", capital: "Madri", currency: "Euro (EUR)", language: "Espanhol (Castelhano)", continent: "Europa", population: "48 milhões", type: "country", photo: "https://images.unsplash.com/photo-1543783207-ec64e4d95325?auto=format&fit=crop&w=1200&q=75", facts: ["A Sagrada Família, em Barcelona, está em construção desde 1882.", "A Espanha é o maior produtor mundial de azeite de oliva.", "O restaurante mais antigo do mundo ainda em funcionamento fica em Madri (Sobrino de Botín, 1725)."] },
+      { code: "us", emoji: "🇺🇸", name: "Estados Unidos", capital: "Washington, D.C.", currency: "Dólar Americano (USD)", language: "Inglês (de facto)", continent: "América do Norte", population: "334 milhões", type: "country", photo: "https://images.unsplash.com/photo-1485738422979-f5c462d49f74?auto=format&fit=crop&w=1200&q=75", facts: ["O Alasca foi comprado da Rússia em 1867 por apenas 7,2 milhões de dólares.", "O Parque Nacional de Yellowstone foi o primeiro parque nacional do mundo (1872).", "O país abriga quase todos os tipos de clima existentes na Terra."] },
+
+      // --- F / G / I / J ---
+      { code: "fr", emoji: "🇫🇷", name: "França", capital: "Paris", currency: "Euro (EUR)", language: "Francês", continent: "Europa", population: "68 milhões", type: "country", photo: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=75", facts: ["Por causa de seus territórios ultramarinos, a França é o país com mais fusos horários no mundo (12).", "O Museu do Louvre é o maior e mais visitado museu de arte do planeta.", "A França é o destino turístico internacional mais visitado do mundo."] },
+      { code: "gr", emoji: "🇬🇷", name: "Grécia", capital: "Atenas", currency: "Euro (EUR)", language: "Grego", continent: "Europa", population: "10,4 milhões", type: "country", photo: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=75", facts: ["Possui cerca de 6.000 ilhas e ilhotas, embora apenas pouco mais de 200 sejam habitadas.", "É o berço da democracia, da filosofia ocidental e dos Jogos Olímpicos.", "Mais de 80% do país é coberto por montanhas."] },
+      { code: "in", emoji: "🇮🇳", name: "Índia", capital: "Nova Délhi", currency: "Rúpia Indiana (INR)", language: "Hindi e Inglês", continent: "Ásia", population: "1,43 bilhão", type: "country", photo: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=75", facts: ["É o país mais populoso do mundo.", "O xadrez, o conceito do número zero e a ioga se originaram na Índia.", "O Taj Mahal levou cerca de 22 anos para ser construído."] },
+      { code: "is", emoji: "🇮🇸", name: "Islândia", capital: "Reykjavík", currency: "Coroa Islandesa (ISK)", language: "Islandês", continent: "Europa", population: "390 mil", type: "country", photo: "https://images.unsplash.com/photo-1476610182048-b716b8518aae?auto=format&fit=crop&w=1200&q=75", facts: ["Quase 100% da eletricidade do país vem de fontes renováveis (geotérmica e hidrelétrica).", "A Islândia não possui mosquitos nem exército permanente.", "É conhecida como a 'Terra do Fogo e do Gelo' por unir vulcões ativos e geleiras."] },
+      { code: "it", emoji: "🇮🇹", name: "Itália", capital: "Roma", currency: "Euro (EUR)", language: "Italiano", continent: "Europa", population: "59 milhões", type: "country", photo: "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=1200&q=75", facts: ["É o país com mais sítios do Patrimônio Mundial da UNESCO.", "Abriga dois Estados independentes dentro de seu território: Vaticano e San Marino.", "O vulcão Etna, na Sicília, é o vulcão ativo mais alto da Europa."] },
+      { code: "jp", emoji: "🇯🇵", name: "Japão", capital: "Tóquio", currency: "Iene (JPY)", language: "Japonês", continent: "Ásia", population: "124 milhões", type: "country", photo: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=75", facts: ["O arquipélago japonês é formado por mais de 14 mil ilhas.", "É um dos países com maior expectativa de vida do mundo.", "Os trens-bala (Shinkansen) são famosos pela altíssima pontualidade."] },
+
+      // --- M / N / P / R / S ---
+      { code: "ma", emoji: "🇲🇦", name: "Marrocos", capital: "Rabat", currency: "Dirham Marroquino (MAD)", language: "Árabe e Amazigh", continent: "África", population: "37 milhões", type: "country", photo: "https://images.unsplash.com/photo-1489749798305-4fea3ae63d43?auto=format&fit=crop&w=1200&q=75", facts: ["A Universidade de al-Qarawiyyin, em Fez, é considerada a mais antiga do mundo em atividade.", "A cidade de Chefchaouen é famosa por ter quase todas as paredes pintadas de azul.", "O deserto do Saara ocupa boa parte do sudeste do país."] },
+      { code: "mx", emoji: "🇲🇽", name: "México", capital: "Cidade do México", currency: "Peso Mexicano (MXN)", language: "Espanhol", continent: "América do Norte", population: "129 milhões", type: "country", photo: "https://images.unsplash.com/photo-1518105779142-d975f22f1b0a?auto=format&fit=crop&w=1200&q=75", facts: ["O chocolate, o milho e a pimenta chili foram domesticados pela primeira vez no México.", "A Cidade do México foi construída sobre o antigo lago de Texcoco.", "A pirâmide de Cholula é a maior pirâmide do mundo em volume."] },
+      { code: "no", emoji: "🇳🇴", name: "Noruega", capital: "Oslo", currency: "Coroa Norueguesa (NOK)", language: "Norueguês", continent: "Europa", population: "5,5 milhões", type: "country", photo: "https://images.unsplash.com/photo-1507272931001-fc06c17e4f43?auto=format&fit=crop&w=1200&q=75", facts: ["O país é famoso pelos fiordes profundos e pelas auroras boreais no norte.", "O Prêmio Nobel da Paz é entregue anualmente em Oslo.", "Durante o verão, o 'Sol da Meia-Noite' ilumina o norte do país por 24 horas."] },
+      { code: "pe", emoji: "🇵🇪", name: "Peru", capital: "Lima", currency: "Sol Peruano (PEN)", language: "Espanhol, Quéchua e Aimará", continent: "América do Sul", population: "34 milhões", type: "country", photo: "https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=1200&q=75", facts: ["Existem mais de 4.000 variedades de batatas nativas cultivadas nos Andes peruanos.", "Machu Picchu fica a 2.430 metros de altitude no coração do antigo Império Inca.", "O Lago Titicaca é o lago navegável mais alto do mundo."] },
+      { code: "pt", emoji: "🇵🇹", name: "Portugal", capital: "Lisboa", currency: "Euro (EUR)", language: "Português", continent: "Europa", population: "10,5 milhões", type: "country", photo: "https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=1200&q=75", facts: ["É um dos Estados-nação mais antigos da Europa, com fronteiras definidas desde o século XIII.", "A livraria Bertrand, em Lisboa (1732), é a mais antiga do mundo ainda aberta.", "Portugal é o maior produtor mundial de cortiça."] },
+      { code: "gb", emoji: "🇬🇧", name: "Reino Unido", capital: "Londres", currency: "Libra Esterlina (GBP)", language: "Inglês", continent: "Europa", population: "68 milhões", type: "country", photo: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=75", facts: ["É formado por quatro nações: Inglaterra, Escócia, País de Gales e Irlanda do Norte.", "O metrô de Londres (inaugurado em 1863) é o mais antigo do mundo.", "O meridiano de Greenwich, que define o fuso horário mundial (GMT/UTC), passa por Londres."] },
+      { code: "ch", emoji: "🇨🇭", name: "Suíça", capital: "Berna (de facto)", currency: "Franco Suíço (CHF)", language: "Alemão, Francês, Italiano e Romanche", continent: "Europa", population: "8,9 milhões", type: "country", photo: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=75", facts: ["A bandeira da Suíça é uma das únicas duas bandeiras nacionais quadradas do mundo (a outra é a do Vaticano).", "O país é famoso por sua neutralidade militar histórica.", "Possui mais de 1.500 lagos e nenhum ponto fica longe de uma fonte de água."] },
+
+      // =========================================================================
+      // REGIÕES AUTÔNOMAS E TERRITÓRIOS (vêm após os países)
+      // =========================================================================
+      { code: "aw", emoji: "🇦🇼", name: "Aruba", capital: "Oranjestad", currency: "Florim Arubano (AWG)", language: "Papiamento e Neerlandês", continent: "Caribe", population: "107 mil", type: "autonomous", sovereignty: "País constituinte do Reino dos Países Baixos.", photo: "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=75", facts: ["É conhecida como 'One Happy Island' (Uma Ilha Feliz) e fica fora do cinturão principal de furacões.", "Possui uma das águas dessalinizadas mais puras e saborosas do mundo.", "A árvore Divi-Divi, moldada pelo vento, é o ícone natural da ilha."] },
+      { code: "bm", emoji: "🇧🇲", name: "Bermudas", capital: "Hamilton", currency: "Dólar das Bermudas (BMD)", language: "Inglês", continent: "Atlântico Norte", population: "64 mil", type: "autonomous", sovereignty: "Território Britânico Ultramarino.", photo: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=75", facts: ["Suas praias têm areia de tom rosado, resultado da mistura de fragmentos de conchas e corais.", "Os telhados brancos em degraus foram criados para coletar água da chuva.", "O famoso 'Triângulo das Bermudas' tem um de seus vértices no arquipélago."] },
+      { code: "gl", emoji: "🇬🇱", name: "Groenlândia", capital: "Nuuk", currency: "Coroa Dinamarquesa (DKK)", language: "Groenlandês", continent: "Ártico / América do Norte", population: "56 mil", type: "autonomous", sovereignty: "Território autônomo do Reino da Dinamarca.", photo: "https://images.unsplash.com/photo-1517783999520-f068d7431a60?auto=format&fit=crop&w=1200&q=75", facts: ["É a maior ilha do mundo que não é um continente.", "Cerca de 80% do território é coberto por uma imensa camada de gelo.", "Não há estradas conectando uma cidade à outra; o transporte é feito de barco, avião ou trenó."] },
+      { code: "hk", emoji: "🇭🇰", name: "Hong Kong", capital: "Hong Kong (Região Administrativa)", currency: "Dólar de Hong Kong (HKD)", language: "Chinês (Cantonês) e Inglês", continent: "Ásia", population: "7,4 milhões", type: "autonomous", sovereignty: "Região Administrativa Especial da China.", photo: "https://images.unsplash.com/photo-1536599018102-9f803c140fc1?auto=format&fit=crop&w=1200&q=75", facts: ["É a cidade com mais arranha-céus do mundo, ultrapassando Nova York.", "Apesar da densidade urbana, cerca de 40% do território é composto por parques naturais e montanhas.", "A escada rolante ao ar livre Central-Mid-Levels é a mais longa do planeta."] },
+      { code: "im", emoji: "🇮🇲", name: "Ilha de Man", capital: "Douglas", currency: "Libra Manesa (IMP)", language: "Inglês e Manês", continent: "Europa (Mar da Irlanda)", population: "84 mil", type: "autonomous", sovereignty: "Dependência da Coroa Britânica (não faz parte do Reino Unido).", photo: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=75", facts: ["O parlamento local (Tynwald) funciona há mais de 1.000 anos, sendo o mais antigo em atividade contínua.", "É famosa pelo 'Isle of Man TT', uma das corridas de motocicleta mais desafiadoras do mundo.", "Sua bandeira exibe o 'Triskelion': três pernas dobradas e unidas no centro."] },
+      { code: "fo", emoji: "🇫🇴", name: "Ilhas Faroé", capital: "Tórshavn", currency: "Coroa Feroesa / Dinamarquesa (DKK)", language: "Feroês e Dinamarquês", continent: "Europa (Atlântico Norte)", population: "54 mil", type: "autonomous", sovereignty: "Território autônomo do Reino da Dinamarca.", photo: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=75", facts: ["O arquipélago tem mais ovelhas do que habitantes — seu nome significa 'Ilhas das Ovelhas'.", "Possui túneis submarinos que ligam as ilhas, incluindo uma rotatória no fundo do oceano.", "As casas tradicionais têm telhados cobertos de grama para isolamento térmico."] },
+      { code: "mo", emoji: "🇲🇴", name: "Macau", capital: "Macau (Região Administrativa)", currency: "Pataca Macaense (MOP)", language: "Chinês (Cantonês) e Português", continent: "Ásia", population: "680 mil", type: "autonomous", sovereignty: "Região Administrativa Especial da China.", photo: "https://images.unsplash.com/photo-1542051841857-5f90071e7989?auto=format&fit=crop&w=1200&q=75", facts: ["O português ainda é idioma oficial em Macau, presente nas placas de rua e em prédios históricos.", "É considerada a capital mundial do entretenimento e dos cassinos.", "O centro histórico mescla arquitetura colonial portuguesa com templos tradicionais chineses."] },
+      { code: "pr", emoji: "🇵🇷", name: "Porto Rico", capital: "San Juan", currency: "Dólar Americano (USD)", language: "Espanhol e Inglês", continent: "Caribe", population: "3,2 milhões", type: "autonomous", sovereignty: "Território não incorporado dos Estados Unidos (Estado Livre Associado).", photo: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=75", facts: ["Abriga três das cinco baías bioluminescentes mais brilhantes do planeta.", "San Juan é a cidade mais antiga sob jurisdição dos Estados Unidos.", "É o berço da salsa moderna e da famosa bebida Piña Colada."] }
+    ];
+
+    // =========================================================================
+    // ESTADO DA APLICAÇÃO
+    // =========================================================================
+    const STORAGE_KEY = 'pais_de_hoje_memorizados_v1';
+    const DAILY_QUIZ_KEY = 'pais_de_hoje_quiz_diario_v1';
+    const WEEKLY_QUIZ_KEY = 'pais_de_hoje_quiz_semanal_v1';
+    const TOTAL_WEEKS = Math.ceil(DATA.length / 7);
+
+    // Data final fixa da sequência: 18 de dezembro de 2026
+    const END_DATE = new Date(2026, 11, 18); // mês 11 = dezembro
+    const START_DATE = new Date(2026, 0, 1); // 1º de janeiro de 2026
+
+    let memorized = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+    let dailyScores = JSON.parse(localStorage.getItem(DAILY_QUIZ_KEY) || '{}');
+    let weeklyBestScores = JSON.parse(localStorage.getItem(WEEKLY_QUIZ_KEY) || '{}');
+
+    function getDateForIndex(idx) {
+      const d = new Date(START_DATE);
+      d.setDate(START_DATE.getDate() + idx);
+      return d > END_DATE ? END_DATE : d;
+    }
+
+    function getTodayIndex() {
+      const now = new Date();
+      const target = now > END_DATE ? END_DATE : now;
+      const start = new Date(START_DATE.getFullYear(), START_DATE.getMonth(), START_DATE.getDate());
+      const current = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+      const diffDays = Math.floor((current - start) / (1000 * 60 * 60 * 24));
+      return ((diffDays % DATA.length) + DATA.length) % DATA.length;
+    }
+
+    const todayIndex = getTodayIndex();
+    let currentIndex = todayIndex;
+    let activeFilter = 'all';
+
+    // =========================================================================
+    // REFERÊNCIAS DO DOM
+    // =========================================================================
+    const el = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const toast = el('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2200);
+    }
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...memorized]));
+      updateProgressUI();
+    }
+
+    function updateProgressUI() {
+      const count = memorized.size;
+      const total = DATA.length;
+      const pct = Math.round((count / total) * 100);
+      el('progressText').textContent = `${count} de ${total}`;
+      el('progressBar').style.width = `${pct}%`;
+      updateWeeklyUI();
+    }
+
+    function getCurrentWeekNumber() {
+      return Math.min(TOTAL_WEEKS, Math.floor(currentIndex / 7) + 1);
+    }
+
+    function populateWeekSelect() {
+      const select = el('weekSelect');
+      if (select.options.length === TOTAL_WEEKS) return;
+      select.innerHTML = '';
+      for (let w = 1; w <= TOTAL_WEEKS; w++) {
+        const maxIdx = Math.min(w * 7, DATA.length);
+        const opt = document.createElement('option');
+        opt.value = w;
+        opt.textContent = `Semana ${w} (1–${maxIdx} • cumulativo)`;
+        select.appendChild(opt);
+      }
+      select.value = getCurrentWeekNumber();
+    }
+
+    function updateWeeklyUI() {
+      populateWeekSelect();
+      const select = el('weekSelect');
+      const selectedWeek = parseInt(select.value || getCurrentWeekNumber(), 10);
+      const endIdx = Math.min(selectedWeek * 7, DATA.length);
+      const pool = DATA.slice(0, endIdx);
+      const doneInPool = pool.filter((item) => memorized.has(item.code)).length;
+      const pct = Math.round((doneInPool / pool.length) * 100);
+
+      el('currentWeekBadge').textContent = `Semana ${selectedWeek}`;
+      el('weekProgressLabel').textContent = `Memorizados (1–${endIdx}): ${doneInPool} de ${pool.length}`;
+      el('weekProgressBar').style.width = `${pct}%`;
+
+      const best = weeklyBestScores[`w${selectedWeek}`];
+      el('weekBestScoreLabel').textContent = best
+        ? `Melhor nota: ${best.score}/${best.total} (${Math.round((best.score / best.total) * 100)}%)`
+        : 'Melhor nota: —';
+
+      const currentItem = DATA[currentIndex];
+      const daily = dailyScores[currentItem.code];
+      const badge = el('dailyQuizStatusBadge');
+      if (daily) {
+        badge.className = 'text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 self-start sm:self-auto';
+        badge.textContent = `✓ Quiz de ${currentItem.name}: ${daily.score}/${daily.total}`;
+      } else {
+        badge.className = 'text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 self-start sm:self-auto';
+        badge.textContent = `Quiz de ${currentItem.name}: pendente`;
+      }
+    }
+
+    function toggleMemorize() {
+      const item = DATA[currentIndex];
+      if (memorized.has(item.code)) {
+        memorized.delete(item.code);
+        showToast(`${item.name} removido dos memorizados.`);
+      } else {
+        memorized.add(item.code);
+        showToast(`${item.name} marcado como memorizado! 🎉`);
+      }
+      saveProgress();
+      renderCountry(currentIndex);
+    }
+
+    function renderCountry(idx) {
+      currentIndex = (idx + DATA.length) % DATA.length;
+      const item = DATA[currentIndex];
+      const isDone = memorized.has(item.code);
+
+      // Re-dispara animação suave
+      const card = el('countryCard');
+      card.classList.remove('fade-in');
+      void card.offsetWidth;
+      card.classList.add('fade-in');
+
+      // Badges
+      el('orderBadge').textContent = `#${currentIndex + 1} de ${DATA.length}`;
+      el('isTodayBadge').classList.toggle('hidden', currentIndex !== todayIndex);
+      el('typeBadge').classList.toggle('hidden', item.type !== 'autonomous');
+
+      // Textos principais
+      el('countryName').textContent = item.name;
+      el('bannerCountryName').textContent = item.name;
+      el('bannerCountryEmoji').textContent = item.emoji;
+      el('countryContinent').textContent = item.continent;
+      el('countryCapital').textContent = item.capital;
+      el('countryCurrency').textContent = item.currency;
+      el('countryLanguage').textContent = item.language;
+      el('countryPopulation').textContent = item.population;
+
+      // Atualiza a data exibida no banner de acordo com o país selecionado
+      if (typeof dateFmt !== 'undefined') {
+        const refDate = (currentIndex === todayIndex) ? new Date() : getDateForIndex(currentIndex);
+        el('bannerDateText').textContent = dateFmt.format(refDate);
+      }
+
+      // Soberania (Regiões Autônomas)
+      const sovBox = el('sovereigntyBox');
+      if (item.type === 'autonomous' && item.sovereignty) {
+        sovBox.classList.remove('hidden');
+        el('sovereigntyText').textContent = ' ' + item.sovereignty;
+      } else {
+        sovBox.classList.add('hidden');
+      }
+
+      // Imagem cênica com fallback suave
+      const photo = el('countryPhoto');
+      photo.style.opacity = '0';
+      photo.onload = () => { photo.style.opacity = '1'; };
+      photo.onerror = () => { photo.style.opacity = '0'; };
+      photo.src = item.photo;
+      photo.alt = `Paisagem de ${item.name}`;
+
+      // Bandeira em alta resolução com fallback para emoji
+      const flag = el('countryFlag');
+      const flagFallback = el('countryFlagFallback');
+      flag.classList.remove('hidden');
+      flagFallback.classList.add('hidden');
+      flagFallback.textContent = item.emoji;
+      flag.onerror = () => {
+        flag.classList.add('hidden');
+        flagFallback.classList.remove('hidden');
+      };
+      flag.src = `https://flagcdn.com/w320/${item.code}.png`;
+      flag.alt = `Bandeira de ${item.name}`;
+
+      // Curiosidades
+      el('factsList').innerHTML = item.facts.map((fact, i) => `
+        <li class="flex items-start gap-3 bg-slate-50 rounded-2xl p-3.5 border border-slate-100">
+          <span class="w-6 h-6 rounded-full bg-teal-100 text-teal-800 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+          <span class="text-sm sm:text-[15px] text-slate-700 leading-relaxed">${fact}</span>
+        </li>
+      `).join('');
+
+      // Botões de memorização
+      const topBtn = el('memorizeTopBtn');
+      const mainBtn = el('memorizeMainBtn');
+      if (isDone) {
+        topBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold backdrop-blur-md transition flex items-center gap-1.5 border shadow-sm bg-emerald-500/90 text-white border-emerald-300';
+        topBtn.innerHTML = '<span>✓</span> Memorizado';
+
+        mainBtn.className = 'w-full sm:w-auto px-6 py-3 rounded-2xl font-bold text-sm transition shadow-md flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white';
+        mainBtn.innerHTML = '<span>✓</span> País Memorizado';
+      } else {
+        topBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold backdrop-blur-md transition flex items-center gap-1.5 border shadow-sm bg-black/45 text-white border-white/25 hover:bg-black/65';
+        topBtn.innerHTML = '<span>○</span> Marcar Memorizado';
+
+        mainBtn.className = 'w-full sm:w-auto px-6 py-3 rounded-2xl font-bold text-sm transition shadow-md flex items-center justify-center gap-2 bg-navy-900 hover:bg-teal-700 text-white';
+        mainBtn.innerHTML = '<span>☆</span> Marcar como Memorizado';
+      }
+
+      // Atualiza status do quiz do dia e semana
+      const dailyBtn = el('startDailyQuizBtn');
+      if (dailyScores[item.code]) {
+        dailyBtn.innerHTML = `<span>✅</span> Quiz do Dia (${dailyScores[item.code].score}/${dailyScores[item.code].total})`;
+      } else {
+        dailyBtn.innerHTML = `<span>🎯</span> Quiz do Dia`;
+      }
+      updateWeeklyUI();
+    }
+
+    // =========================================================================
+    // MODAL: LISTA ALFABÉTICA E BUSCA
+    // =========================================================================
+    function renderList() {
+      const query = (el('searchInput').value || '').trim().toLowerCase();
+      const container = el('listContainer');
+
+      const filtered = DATA.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+        if (activeFilter === 'country' && item.type !== 'country') return false;
+        if (activeFilter === 'autonomous' && item.type !== 'autonomous') return false;
+        if (activeFilter === 'pending' && memorized.has(item.code)) return false;
+        if (activeFilter === 'done' && !memorized.has(item.code)) return false;
+        if (query) {
+          const hay = `${item.name} ${item.capital} ${item.continent}`.toLowerCase();
+          return hay.includes(query);
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center text-sm text-slate-500 py-8">Nenhum país ou região encontrado.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(({ item, idx }) => {
+        const isDone = memorized.has(item.code);
+        const isToday = idx === todayIndex;
+        return `
+          <button data-idx="${idx}" class="list-item-btn w-full text-left flex items-center justify-between gap-3 p-3 rounded-2xl border transition ${isToday ? 'bg-teal-50/70 border-teal-300' : 'bg-white border-slate-100 hover:border-teal-400 hover:bg-slate-50'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-2xl shrink-0">${item.emoji}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-slate-800 text-sm truncate flex items-center gap-2">
+                  <span>${idx + 1}. ${item.name}</span>
+                  ${isToday ? '<span class="px-2 py-0.5 rounded-full bg-amber-400 text-navy-900 text-[10px] font-bold">HOJE</span>' : ''}
+                  ${item.type === 'autonomous' ? '<span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-bold">Autônoma</span>' : ''}
+                </div>
+                <div class="text-xs text-slate-500 truncate">${item.capital} • ${item.continent}</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold shrink-0 ${isDone ? 'text-emerald-600' : 'text-slate-300'}">
+              ${isDone ? '✓ Memorizado' : '○'}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.list-item-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          renderCountry(parseInt(btn.dataset.idx, 10));
+          el('listModal').classList.add('hidden');
+        });
+      });
+    }
+
+    // =========================================================================
+    // SISTEMA DE QUIZ (Rápido, Diário e Semanal Cumulativo)
+    // =========================================================================
+    let quizMode = 'quick';
+    let quizWeekNumber = 1;
+    let quizQuestions = [];
+    let quizQuestionIdx = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickWrongOptions(correctValue, field, pool = DATA) {
+      const values = [...new Set(pool.map((d) => d[field]).filter((v) => v && v !== correctValue))];
+      return shuffle(values).slice(0, 3);
+    }
+
+    function buildQuestion(item, type, pool = DATA) {
+      if (type === 'capital') {
+        const options = shuffle([item.capital, ...pickWrongOptions(item.capital, 'capital', pool)]);
+        return { label: 'Capital', question: `Qual é a capital de ${item.name}?`, correct: item.capital, options, flag: null };
+      }
+      if (type === 'currency') {
+        const options = shuffle([item.currency, ...pickWrongOptions(item.currency, 'currency', pool)]);
+        return { label: 'Moeda', question: `Qual é a moeda oficial de ${item.name}?`, correct: item.currency, options, flag: null };
+      }
+      if (type === 'language') {
+        const options = shuffle([item.language, ...pickWrongOptions(item.language, 'language', pool)]);
+        return { label: 'Idioma', question: `Qual é o idioma oficial de ${item.name}?`, correct: item.language, options, flag: null };
+      }
+      if (type === 'continent') {
+        const options = shuffle([item.continent, ...pickWrongOptions(item.continent, 'continent', pool)]);
+        return { label: 'Continente / Região', question: `Em qual continente ou região fica ${item.name}?`, correct: item.continent, options, flag: null };
+      }
+      // bandeira
+      const options = shuffle([item.name, ...pickWrongOptions(item.name, 'name', pool)]);
+      return {
+        label: 'Bandeira',
+        question: 'A qual país ou região pertence esta bandeira?',
+        correct: item.name,
+        options,
+        flag: `https://flagcdn.com/w320/${item.code}.png`,
+      };
+    }
+
+    function openQuizModal(mode = 'quick', weekNum = null) {
+      quizMode = mode;
+      quizScore = 0;
+      quizQuestionIdx = 0;
+      quizQuestions = [];
+
+      el('quizSummary').classList.add('hidden');
+      el('quizBody').classList.remove('hidden');
+      el('quizModal').classList.remove('hidden');
+
+      if (mode === 'daily') {
+        const item = DATA[currentIndex];
+        el('quizModalTitle').textContent = `Quiz do Dia: ${item.name}`;
+        el('quizModalSubtitle').textContent = '5 perguntas para fixar o conteúdo de hoje';
+        quizQuestions = ['capital', 'currency', 'language', 'continent', 'flag'].map((t) => buildQuestion(item, t));
+      } else if (mode === 'weekly') {
+        quizWeekNumber = weekNum || parseInt(el('weekSelect').value || getCurrentWeekNumber(), 10);
+        const endIdx = Math.min(quizWeekNumber * 7, DATA.length);
+        const pool = DATA.slice(0, endIdx);
+        const count = Math.min(10, pool.length);
+        const chosen = shuffle(pool).slice(0, count);
+        const types = ['capital', 'currency', 'language', 'continent', 'flag'];
+
+        el('quizModalTitle').textContent = `Quiz Semanal (Semana ${quizWeekNumber})`;
+        el('quizModalSubtitle').textContent = `Cumulativo: países 1 a ${endIdx}`;
+        quizQuestions = chosen.map((item, i) => buildQuestion(item, types[i % types.length], DATA));
+      } else {
+        el('quizModalTitle').textContent = 'Quiz Rápido 🧠';
+        el('quizModalSubtitle').textContent = 'Perguntas aleatórias para treinar sua memória';
+        const types = ['capital', 'currency', 'language', 'continent', 'flag'];
+        const item = DATA[Math.floor(Math.random() * DATA.length)];
+        const type = types[Math.floor(Math.random() * types.length)];
+        quizQuestions = [buildQuestion(item, type)];
+      }
+
+      renderCurrentQuestion();
+    }
+
+    function renderCurrentQuestion() {
+      quizAnswered = false;
+      if (quizMode === 'quick' && quizQuestionIdx >= quizQuestions.length) {
+        const types = ['capital', 'currency', 'language', 'continent', 'flag'];
+        const item = DATA[Math.floor(Math.random() * DATA.length)];
+        const type = types[Math.floor(Math.random() * types.length)];
+        quizQuestions = [buildQuestion(item, type)];
+        quizQuestionIdx = 0;
+      }
+
+      const q = quizQuestions[quizQuestionIdx];
+      el('quizTypeLabel').textContent = q.label;
+      el('quizScoreLabel').textContent = `Acertos: ${quizScore}`;
+
+      if (quizMode === 'quick') {
+        el('quizProgressLabel').classList.add('hidden');
+      } else {
+        el('quizProgressLabel').classList.remove('hidden');
+        el('quizProgressLabel').textContent = `${quizQuestionIdx + 1} / ${quizQuestions.length}`;
+      }
+
+      if (q.flag) {
+        el('quizVisual').classList.remove('hidden');
+        el('quizFlagImg').src = q.flag;
+      } else {
+        el('quizVisual').classList.add('hidden');
+      }
+
+      el('quizQuestion').textContent = q.question;
+      el('quizFeedback').classList.add('hidden');
+      el('nextQuizBtn').classList.add('hidden');
+
+      const optsContainer = el('quizOptions');
+      optsContainer.innerHTML = q.options.map((opt) => `
+        <button class="quiz-opt-btn w-full text-left px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-500 font-semibold text-sm text-slate-800 transition active:scale-[0.99]">
+          ${opt}
+        </button>
+      `).join('');
+
+      optsContainer.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => handleQuizAnswer(btn, q.correct));
+      });
+    }
+
+    function handleQuizAnswer(selectedBtn, correct) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const chosen = selectedBtn.textContent.trim();
+      const isCorrect = chosen === correct;
+      if (isCorrect) quizScore++;
+
+      el('quizScoreLabel').textContent = `Acertos: ${quizScore}`;
+
+      el('quizOptions').querySelectorAll('.quiz-opt-btn').forEach((btn) => {
+        btn.disabled = true;
+        const val = btn.textContent.trim();
+        if (val === correct) {
+          btn.className = 'quiz-opt-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-bold text-sm text-emerald-900';
+        } else if (btn === selectedBtn && !isCorrect) {
+          btn.className = 'quiz-opt-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 font-bold text-sm text-rose-900';
+        } else {
+          btn.className = 'quiz-opt-btn w-full text-left px-4 py-3.5 rounded-2xl border border-slate-100 bg-slate-50 text-sm text-slate-400';
+        }
+      });
+
+      const fb = el('quizFeedback');
+      fb.classList.remove('hidden');
+      if (isCorrect) {
+        fb.className = 'mt-4 text-center text-sm font-bold p-3 rounded-xl bg-emerald-100 text-emerald-800';
+        fb.textContent = '✓ Resposta correta! Muito bem!';
+      } else {
+        fb.className = 'mt-4 text-center text-sm font-bold p-3 rounded-xl bg-rose-100 text-rose-800';
+        fb.textContent = `✗ Quase! A resposta correta é: ${correct}`;
+      }
+
+      const nextBtn = el('nextQuizBtn');
+      nextBtn.classList.remove('hidden');
+      if (quizMode === 'quick') {
+        nextBtn.textContent = 'Próxima Pergunta →';
+      } else if (quizQuestionIdx < quizQuestions.length - 1) {
+        nextBtn.textContent = 'Próxima Pergunta →';
+      } else {
+        nextBtn.textContent = 'Ver Resultado Final →';
+      }
+    }
+
+    function showQuizSummary() {
+      const total = quizQuestions.length;
+      const pct = Math.round((quizScore / total) * 100);
+
+      el('quizBody').classList.add('hidden');
+      el('quizSummary').classList.remove('hidden');
+      el('summaryScore').textContent = `${quizScore}/${total}`;
+      el('summaryPercent').textContent = `${pct}%`;
+
+      if (pct === 100) {
+        el('summaryEmoji').textContent = '🏆';
+        el('summaryTitle').textContent = 'Memória Perfeita!';
+        el('summarySubtitle').textContent = 'Você acertou absolutamente tudo!';
+      } else if (pct >= 70) {
+        el('summaryEmoji').textContent = '🎉';
+        el('summaryTitle').textContent = 'Excelente Trabalho!';
+        el('summarySubtitle').textContent = 'Você está mandando muito bem nos estudos!';
+      } else {
+        el('summaryEmoji').textContent = '💪';
+        el('summaryTitle').textContent = 'Continue Praticando!';
+        el('summarySubtitle').textContent = 'Revise os detalhes do cartão e tente novamente.';
+      }
+
+      if (quizMode === 'daily') {
+        const item = DATA[currentIndex];
+        dailyScores[item.code] = { score: quizScore, total };
+        localStorage.setItem(DAILY_QUIZ_KEY, JSON.stringify(dailyScores));
+        renderCountry(currentIndex);
+      } else if (quizMode === 'weekly') {
+        const key = `w${quizWeekNumber}`;
+        const prev = weeklyBestScores[key];
+        if (!prev || quizScore >= prev.score) {
+          weeklyBestScores[key] = { score: quizScore, total };
+          localStorage.setItem(WEEKLY_QUIZ_KEY, JSON.stringify(weeklyBestScores));
+        }
+        updateWeeklyUI();
+      }
+    }
+
+    // =========================================================================
+    // EVENTOS E INICIALIZAÇÃO
+    // =========================================================================
+    el('prevBtn').addEventListener('click', () => renderCountry(currentIndex - 1));
+    el('nextBtn').addEventListener('click', () => renderCountry(currentIndex + 1));
+    el('todayBtn').addEventListener('click', () => renderCountry(todayIndex));
+
+    el('randomBtn').addEventListener('click', () => {
+      let nextIdx = Math.floor(Math.random() * DATA.length);
+      if (nextIdx === currentIndex) nextIdx = (nextIdx + 1) % DATA.length;
+      renderCountry(nextIdx);
+    });
+
+    el('reviewModeBtn').addEventListener('click', () => {
+      const pendingIndices = DATA.map((d, i) => (!memorized.has(d.code) ? i : -1)).filter((i) => i !== -1);
+      if (pendingIndices.length === 0) {
+        showToast('Uau! Você já memorizou todos os itens! 🏆');
+        return;
+      }
+      const pick = pendingIndices[Math.floor(Math.random() * pendingIndices.length)];
+      renderCountry(pick);
+      showToast(`${pendingIndices.length} restante(s) para memorizar.`);
+    });
+
+    el('memorizeTopBtn').addEventListener('click', toggleMemorize);
+    el('memorizeMainBtn').addEventListener('click', toggleMemorize);
+
+    // Modal Lista
+    el('openListBtn').addEventListener('click', () => {
+      renderList();
+      el('listModal').classList.remove('hidden');
+    });
+    el('closeListBtn').addEventListener('click', () => el('listModal').classList.add('hidden'));
+    el('searchInput').addEventListener('input', renderList);
+    document.querySelectorAll('.filter-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        activeFilter = chip.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach((c) => {
+          c.className = 'filter-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        chip.className = 'filter-chip px-3 py-1 rounded-full text-xs font-semibold bg-navy-900 text-white';
+        renderList();
+      });
+    });
+
+    // Modal Quiz
+    el('openQuizBtn').addEventListener('click', () => openQuizModal('quick'));
+    el('openWeeklyBtn').addEventListener('click', () => {
+      el('weeklySection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    el('startDailyQuizBtn').addEventListener('click', () => openQuizModal('daily'));
+    el('startWeeklyQuizBtn').addEventListener('click', () => openQuizModal('weekly'));
+    el('weekSelect').addEventListener('change', updateWeeklyUI);
+
+    el('closeQuizBtn').addEventListener('click', () => el('quizModal').classList.add('hidden'));
+    el('finishQuizBtn').addEventListener('click', () => el('quizModal').classList.add('hidden'));
+    el('retryQuizBtn').addEventListener('click', () => openQuizModal(quizMode, quizWeekNumber));
+    el('nextQuizBtn').addEventListener('click', () => {
+      if (quizMode === 'quick') {
+        renderCurrentQuestion();
+      } else if (quizQuestionIdx < quizQuestions.length - 1) {
+        quizQuestionIdx++;
+        renderCurrentQuestion();
+      } else {
+        showQuizSummary();
+      }
+    });
+
+    // Fechar modais ao clicar fora
+    ['listModal', 'quizModal'].forEach((id) => {
+      el(id).addEventListener('click', (e) => {
+        if (e.target.id === id) el(id).classList.add('hidden');
+      });
+    });
+
+    // Suporte a gestos de deslizar (swipe) no celular para trocar de país
+    let touchStartX = 0;
+    let touchEndX = 0;
+    const swipeCard = el('countryCard');
+    swipeCard.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    swipeCard.addEventListener('touchend', (e) => {
+      touchEndX = e.changedTouches[0].screenX;
+      const diff = touchEndX - touchStartX;
+      if (Math.abs(diff) > 60) {
+        if (diff < 0) renderCountry(currentIndex + 1); // Desliza para esquerda -> próximo
+        else renderCountry(currentIndex - 1);          // Desliza para direita -> anterior
+      }
+    }, { passive: true });
+
+    // Inicialização
+    const dateFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const formattedToday = dateFmt.format(new Date());
+    el('todayDateLabel').textContent = formattedToday;
+    el('bannerDateText').textContent = formattedToday;
+    updateProgressUI();
+    renderCountry(todayIndex);
+  </script>
+</body>
+</html>
+```
